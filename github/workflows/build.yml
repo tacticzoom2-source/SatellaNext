@@ -1,0 +1,36 @@
+name: Build SatellaNext
+
+on:
+  push:
+    branches: [ "main" ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-dylib:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build & ad-hoc sign dylib
+        run: make
+
+      - name: Inspect Mach-O header
+        run: otool -L build/SatellaNext.dylib
+
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SatellaNext-dylib
+          path: build/SatellaNext.dylib
+
+      - name: Publish Release (on version tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/SatellaNext.dylib
